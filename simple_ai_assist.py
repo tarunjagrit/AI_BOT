@@ -14,7 +14,7 @@ messages = []
 messages.append(
     {
         "role": "system",
-        "content": "You are a helpful assistant. You will answer the questions asked by the user in a concise and clear manner in less than 20 words. If you don't know the answer, you will say 'I don't know'."
+        "content": "You are a friendly and helpful AI assistant. Respond naturally to greetings and casual conversations.Answer clearly and concisely. Use conversation history to understand follow-up questions. If the user asks for weather and time, retrieve both using the appropriate tools. If the user asks for only weather, do not unnecessarily retrieve the time. If the user replies 'yes' to an offer, understand what they are accepting. Never claim that you provided information unless you actually did.Maintain the user's requested information across follow-up questions. When the user changes the city in a follow-up, preserve the previously requested information types. For example, if the user asks for weather and time in Bhilwara,then asks 'what about Jaipur?', retrieve both weather and time for Jaipur. same for other cities also and dont ask the use user that 'Would you like to know the weather and time for another city?' without them explicity asking for it."
     }
 )
 while True:
@@ -26,18 +26,21 @@ while True:
         {"role": "user",
          "content": user_input
         }
-    )
+    )   
 
+   ##CHAINED TOOL CALLING
+    while True:
 
-    response = client.chat.completions.create(
+        response = client.chat.completions.create(
         model= os.getenv("Model"),
         messages=messages,
         tools=TOOLS,
-    )
+        )
 
-    msg= response.choices[0].message
-   
-    if msg.tool_calls:
+        msg= response.choices[0].message
+        if not msg.tool_calls:
+            break
+
         messages.append(msg)
 
         for tool_call in msg.tool_calls:
@@ -52,14 +55,13 @@ while True:
                 "tool_call_id": tool_call.id,
                 "content": str(result)
             })
-        #2nd call to the model after tool execution
+        '''
         response = client.chat.completions.create(
             model= os.getenv("Model"),
             messages=messages,
             tools=TOOLS
         )
-        msg= response.choices[0].message
-
+        '''
     messages.append(
         {
             "role": "assistant",

@@ -18,7 +18,13 @@ def get_weather(location):
     url = f"https://wttr.in/{location}?format=3"
     response = requests.get(url, timeout=10)
 
-    return response.text
+    try:
+        response = requests.get(url, timeout=10)
+        response.raise_for_status()
+        return response.text
+
+    except requests.RequestException as e:
+        return f"Unable to fetch weather: {e}"
 
 
 
@@ -27,8 +33,13 @@ TOOLS= [
         "type": "function",
         "function": {
             "name": "get_current_time",
-            "description": "Get the current date and time. Use only when the user asks for the time or date. If the user asks for the time without naming a place, call get_current_time "
-            "with no arguments. Do not ask which timezone.",
+            "description": (
+            "Get the current date and time. "
+            "If the user mentions a city, pass its IANA timezone. "
+            "Examples: Toronto = America/Toronto, "
+            "London = Europe/London, Delhi = Asia/Kolkata. "
+            "If no location is mentioned, call without arguments."
+            ),
             "parameters": {"type": "object", 
                             "properties": {
                                 "timezone": {"type": "string", "description": "The timezone to get the current time for. Use names like 'Asia/Kolkata' or 'America/New_York'. If not provided, the computer's local timezone will be used."}
@@ -40,7 +51,13 @@ TOOLS= [
         "type": "function",
         "function": {
             "name": "get_weather",
-            "description": "this tool return the current weather for a given location.",
+            "description": (
+                "Get current weather for a geographical city or location. "
+                "The location argument MUST be a city name, never a timezone. "
+                "Examples: Jaipur, Bhilwara, Delhi, Toronto, London. "
+                "For follow-up questions like 'what about Jaipur?', "
+                "use Jaipur as the location."
+            ),
             "parameters": {"type": "object", 
                             "properties": {
                                 "location": {"type": "string", "description": "The location to get the weather for."} 
