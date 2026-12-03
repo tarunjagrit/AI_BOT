@@ -1,4 +1,5 @@
 #importing necessary libraries
+import json
 import os
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -13,6 +14,8 @@ client = OpenAI(
 
 EMBED_MODEL = os.getenv("EMBED_MODEL")
 KB_FOLDER = os.getenv("KB_FOLDER")
+Vector_store_file = os.getenv("VECTOR_STORE_FILE")
+
 
 # Convert text into embedding
 def get_embedding(text):
@@ -125,7 +128,17 @@ def chunk_document(document):
 
     return chunks
 
+def save_vector_store(chunks):
+    with open(Vector_store_file, "w", encoding="utf-8") as f:
+        json.dump(chunks, f, indent=4)
 
+
+def load_vector_store():
+ 
+    with open(Vector_store_file, "r", encoding="utf-8") as f:
+        chunks = json.load(f)
+
+    return chunks
 def create_chunks():
     documents = load_documents()
     chunks = []
@@ -133,13 +146,23 @@ def create_chunks():
         chunks.extend(chunk_document(doc))
     return chunks
 
-chunks = create_chunks( )
+chunks = []
 
-chunks = embed_documents(chunks)
+if os.path.exists(Vector_store_file):
+    print(f"Loading vector store from {Vector_store_file}")
+    chunks = load_vector_store()
+else:
+    print(f"Creating vector store from {KB_FOLDER}")
+    chunks = create_chunks()
+    chunks = embed_documents(chunks)
+    save_vector_store(chunks)
+    print(f"Created vector store and saved to {Vector_store_file}")
+
+
 
 print(f"We gave embeddings to {len(chunks)} chunks")
 
-user_query = "what are the benefits of maternity leave?"
+user_query = "how many paid leave days are there?"
 
 test(user_query, chunks, top_k=3)
 

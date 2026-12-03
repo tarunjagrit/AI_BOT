@@ -20,6 +20,7 @@ SYSTEM_PROMPT = (
     "tell the user and ask for a valid city. "
     "Do not offer extra lookups. "
     "Never claim to have retrieved information you did not get from a tool."
+    "If user asks a question that might be answered by the knowledge base, use search_knowledge_base to find relevant information. "
 )
 
 MAX_STEPS = 5

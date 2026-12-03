@@ -2,6 +2,9 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import requests
 
+from RAG import search
+from Utilities.utility import log
+
 
 def get_current_time(timezone=None):
     """Current date and time. Uses the computer's local timezone if none is given."""
@@ -41,6 +44,28 @@ def get_weather(location):
         return f"{place['name']}, {place.get('country', '')}: {r.text.strip()}"
     except requests.RequestException as e:
         return f"Unable to fetch weather: {e}"
+
+#RAG SEARCH METHODS
+def search_knowledge_base(query, top_k=3):
+    """Search the knowledge base for relevant chunks."""
+    
+    results = search(query, top_k=top_k)
+
+    log(f"📚 Knowledge base search: {query}")
+    for r in results:
+        log(f"   {r['score']:.2f} - {r['source']} #{r['chunk_id']}")
+
+    blocks = []
+    for r in results:
+        sourceFileName = r['source']
+        chunkId        = r['chunk_id']
+        chunkText      = r['text']
+
+        header = f"[{sourceFileName} #{chunkId}]"
+        block  = f"{header}\n{chunkText}"
+        blocks.append(block)
+
+    return "\n\n".join(blocks)
 
 
 TOOLS = [
@@ -83,9 +108,39 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_knowledge_base",
+            "description": (
+                "Search the knowledge base for relevant information such as: leave, medical, HR, hiring, tech, incident "
+                "reports and travel expense policies. Use it for any question about company policies or documents. "
+                "Returns the most relevant passages with their source."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "The user's question or query.",
+                    },
+                    "top_k": {
+                        "type": "integer",
+                        "description": (
+                            "The number of top results to return from the knowledge base search. "
+                            "Defaults to 3 if not specified."
+                        ),
+                    },
+                },
+                "required": ["query"],
+            },
+        },
+    }
 ]
 
 function_name_to_function = {
     "get_current_time": get_current_time,
     "get_weather": get_weather,
+    "search_knowledge_base": search_knowledge_base, 
 }
+
