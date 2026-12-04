@@ -46,7 +46,7 @@ while True:
 
         content = ""
         tool_calls = {}  # index -> {"id", "name", "arguments"}
-
+ 
         for chunk in stream:
             if not chunk.choices:
                 continue
